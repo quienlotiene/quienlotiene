@@ -96,14 +96,21 @@ function setLook(patch) {
 }
 
 /* ---------------------------------------------------------------- estado */
-const S = { user: null, me: null, email: "", items: [], friends: [], recovery: false, authMode: "in", authNote: "", filter: "todas", q: "", draft: null, lend: null, requests: { incoming: [], mine: [] }, ask: null, reply: null, batch: null, afterSave: null, preName: "" };
+const S = { user: null, me: null, email: "", items: [], friends: [], recovery: false, authMode: "in", authNote: "", filter: "todas", q: "", draft: null, lend: null, requests: { incoming: [], mine: [] }, ask: null, reply: null, batch: null, afterSave: null, preName: "", freq: {}, labelFor: null };
+const fold = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const LABELS = ["Esposo/a", "Pareja", "Hijo/a", "Mamá/Papá", "Hermano/a", "Cuñado/a", "Suegro/a", "Abuelo/a", "Primo/a", "Amigo/a", "Vecino/a", "Compañero/a de trabajo"];
+const FREQ_MAX = 5;
+const sTxt = (p) => esc(fold(`${p.display_name} ${p.username} ${p.label || ""}`));
+const whoHtml = (p) => `${esc(p.display_name)}${p.label ? `<small>${esc(p.label)}</small>` : ""}`;
+const finder = (target) => `<input type="search" class="finder" data-find="${target}" placeholder="Buscar por nombre o etiqueta" aria-label="Buscar por nombre o etiqueta" autocomplete="off" autocapitalize="none">`;
+const noneMsg = (extra = "") => `<p class="hint" data-none hidden>No encontramos a nadie con ese nombre.${extra}</p>`;
 const accepted = () => S.friends.filter((f) => f.status === "accepted").map((f) => f.profile);
 const personName = (id) => (id === S.me.id ? S.me.display_name : (S.friends.find((f) => f.profile.id === id) || { profile: { display_name: "alguien" } }).profile.display_name);
 const borrowedByMe = (it) => it.loan && it.loan.borrower_user_id === S.me.id;
 const isOut = (it) => it.loan && !borrowedByMe(it);
 const mineOrShared = (it) => !borrowedByMe(it) || it.owner_id === S.me.id;
 
-async function refresh() { [S.items, S.friends, S.requests] = await Promise.all([db.items(), db.friends(), db.requests()]); }
+async function refresh() { [S.items, S.friends, S.requests, S.freq] = await Promise.all([db.items(), db.friends(), db.requests(), db.borrowerCounts()]); }
 async function load(session) {
   try {
     S.user = session.user;
@@ -322,7 +329,7 @@ function viewForm(id) {
     <div class="field"><label for="f-note">Nota (opcional)</label><textarea id="f-note" maxlength="300" data-bind="draft.note">${esc(d.note)}</textarea></div>
     <div class="field"><span class="lbl">¿De quién es?</span>
       <div class="seg"><button type="button" data-act="share-mode" data-v="0" aria-pressed="${!d.share}">Mío</button><button type="button" data-act="share-mode" data-v="1" aria-pressed="${d.share}">Compartido</button></div>
-      ${d.share ? (friends.length ? `<p class="hint">Elegí con quién lo compartís. Los dos lo ven y cualquiera puede prestarlo o marcarlo devuelto.</p><div class="chips">${friends.map((f) => `<button type="button" class="chip" data-act="toggle-share" data-id="${f.id}" aria-pressed="${d.shared_with.includes(f.id)}">${esc(f.display_name)}</button>`).join("")}</div>` : `<p class="hint">Primero agregá a alguien en <a class="link" href="#/personas">Personas</a>.</p>`) : ""}
+      ${d.share ? (friends.length ? `<p class="hint">Elegí con quién lo compartís. Los dos lo ven y cualquiera puede prestarlo o marcarlo devuelto.</p>${finder("#share-chips")}<div class="chips" id="share-chips">${friends.map((f) => `<button type="button" class="chip" data-act="toggle-share" data-id="${f.id}" data-s="${sTxt(f)}" aria-pressed="${d.shared_with.includes(f.id)}">${whoHtml(f)}</button>`).join("")}${noneMsg()}</div>` : `<p class="hint">Primero agregá a alguien en <a class="link" href="#/personas">Personas</a>.</p>`) : ""}
     </div>
     <button class="btn block" type="submit">${d.id ? "Guardar cambios" : "Guardar cosa"}</button>
   </form>`;
@@ -336,7 +343,7 @@ function viewAsk() {
     <div class="field"><label for="ask-text">¿Qué necesitás?</label><input id="ask-text" type="text" maxlength="120" placeholder="Ej.: Una escalera, un tupper grande" value="${esc(d.text)}" data-bind="ask.text"></div>
     <div class="field"><label for="ask-date">¿Para cuándo? (opcional)</label><input id="ask-date" type="date" min="${today()}" value="${d.needed_by}" data-bind="ask.needed_by"></div>
     <div class="field"><span class="lbl">¿A quién se lo pedís?</span>
-      ${friends.length ? `<div class="chips"><button type="button" class="chip" data-act="ask-all" aria-pressed="${d.to.length === friends.length}">Todos</button>${friends.map((f) => `<button type="button" class="chip" data-act="ask-to" data-id="${f.id}" aria-pressed="${d.to.includes(f.id)}">${esc(f.display_name)}</button>`).join("")}</div><p class="hint">Si alguien dice que sí, el pedido se cierra para los demás.</p>` : `<p class="hint">Primero agregá a alguien en <a class="link" href="#/personas">Personas</a>.</p>`}</div>
+      ${friends.length ? `${finder("#ask-chips")}<div class="chips" id="ask-chips"><button type="button" class="chip" data-act="ask-all" aria-pressed="${d.to.length === friends.length}">Todos</button>${friends.map((f) => `<button type="button" class="chip" data-act="ask-to" data-id="${f.id}" data-s="${sTxt(f)}" aria-pressed="${d.to.includes(f.id)}">${whoHtml(f)}</button>`).join("")}${noneMsg()}</div><p class="hint">Si alguien dice que sí, el pedido se cierra para los demás.</p>` : `<p class="hint">Primero agregá a alguien en <a class="link" href="#/personas">Personas</a>.</p>`}</div>
     <button class="btn block" type="submit">Mandar pedido</button>
     <p class="hint" style="margin-top:16px">¿Alguien no tiene la app? <a class="link" id="ask-wa" target="_blank" rel="noopener" href="${waAsk(d.text)}">Pedilo por WhatsApp</a></p>
   </form>`;
@@ -462,9 +469,11 @@ function normPhone(raw) {
 }
 function sheetLend() {
   const L = S.lend, friends = accepted();
+  const ranked = [...friends].sort((a, b) => (S.freq[b.id] || 0) - (S.freq[a.id] || 0) || a.display_name.localeCompare(b.display_name));
+  const top = new Set(ranked.slice(0, FREQ_MAX).map((f) => f.id));
   const it = S.items.find((x) => x.id === L.item_id);
   openSheet(`<form data-form="lend" novalidate><h2>Prestar ${esc(it.name)}</h2><p class="sub">¿A quién se lo das?</p>
-    <div class="pick"><div class="chips">${friends.map((f) => `<button type="button" class="chip" data-act="lend-who" data-v="${f.id}" aria-pressed="${L.who === f.id}">${esc(f.display_name)}</button>`).join("")}<button type="button" class="chip" data-act="lend-who" data-v="other" aria-pressed="${L.who === "other"}">Otra persona</button></div></div>
+    <div class="pick">${friends.length ? finder("#lend-chips") : ""}<div class="chips" id="lend-chips">${ranked.map((f) => { const rest = !top.has(f.id) && L.who !== f.id; return `<button type="button" class="chip" data-act="lend-who" data-v="${f.id}" data-s="${sTxt(f)}"${rest ? " data-rest hidden" : ""} aria-pressed="${L.who === f.id}">${whoHtml(f)}</button>`; }).join("")}<button type="button" class="chip" data-act="lend-who" data-v="other" aria-pressed="${L.who === "other"}">Otra persona</button>${noneMsg(" Si no tiene la app, usá Otra persona.")}</div>${friends.length > FREQ_MAX ? `<p class="hint">Primero van tus personas de siempre. Buscá para ver al resto.</p>` : ""}</div>
     ${L.who === "other" ? `${hasContacts() ? `<button type="button" class="btn soft contact-btn" data-act="pick-contact">${ic("users")}Elegir de mis contactos</button>` : ""}<div class="field"><label for="l-name">Nombre</label><input id="l-name" type="text" maxlength="60" value="${esc(L.name)}" data-bind="lend.name" placeholder="Ej.: Vecina del 3°A"></div><div class="field"><label for="l-phone">Celular (opcional)</label><input id="l-phone" type="tel" value="${esc(L.phone)}" data-bind="lend.phone" placeholder="Con código de país, ej. 5493434123456"><span class="hint">Sirve para mandarle el recordatorio por WhatsApp.</span></div>` : ""}
     <div class="field"><label for="l-date">Fecha en que se lo diste</label><input id="l-date" type="date" max="${today()}" value="${L.lent_at}" data-bind="lend.lent_at"></div>
     <div class="field"><label for="l-due">Quedó en devolverlo antes del (opcional)</label><input id="l-due" type="date" min="${L.lent_at}" value="${L.due_at}" data-bind="lend.due_at"></div>
@@ -495,6 +504,15 @@ function sheetReturn(it) {
   openSheet(`<form data-form="return" data-id="${it.id}" novalidate><h2>${esc(it.name)} volvió</h2><p class="sub">Lo devolvió ${esc(it.loan.borrower_name)}.</p>
     <div class="field"><label for="r-note">¿Dónde lo guardaste?</label><input id="r-note" name="note" type="text" maxlength="200" value="${esc(it.home_place || "")}" placeholder="Ej.: Caja de herramientas"></div>
     <div class="acts"><button type="button" class="btn alt" data-act="close">Cancelar</button><button class="btn" type="submit">Está en casa</button></div></form>`);
+}
+function sheetLabel(pid, text) {
+  const f = S.friends.find((x) => x.profile.id === pid);
+  if (text === undefined) text = f.profile.label || "";
+  S.labelFor = { id: pid, label: text };
+  openSheet(`<form data-form="label" novalidate><h2>Etiqueta para ${esc(f.profile.display_name)}</h2><p class="sub">Solo la ves vos. Te ayuda a ubicar a cada persona.</p>
+    <div class="chips">${LABELS.map((l) => `<button type="button" class="chip" data-act="label-pick" data-v="${esc(l)}" aria-pressed="${text === l}">${esc(l)}</button>`).join("")}</div>
+    <div class="field" style="margin-top:14px"><label for="lb-t">O escribí otra</label><input id="lb-t" type="text" maxlength="30" value="${esc(text)}" data-bind="labelFor.label" placeholder="Ej.: Compadre"><span class="hint">Dejalo vacío para sacar la etiqueta.</span></div>
+    <div class="acts"><button type="button" class="btn alt" data-act="close">Cancelar</button><button class="btn" type="submit">Guardar</button></div></form>`);
 }
 function sheetConfirm({ title, text, ok, danger, run }) {
   sheetConfirm.run = run;
@@ -531,6 +549,8 @@ const A = {
   "share-mode": (el) => { S.draft.share = el.dataset.v === "1"; if (!S.draft.share) S.draft.shared_with = []; $("#main").innerHTML = viewForm(S.draft.id); hydratePhotos(); },
   "toggle-share": (el) => { const l = S.draft.shared_with, i = l.indexOf(el.dataset.id); i < 0 ? l.push(el.dataset.id) : l.splice(i, 1); el.setAttribute("aria-pressed", String(i < 0)); },
   theme: (el) => { applyTheme(el.dataset.v); document.querySelectorAll("[data-act=theme]").forEach((b) => b.setAttribute("aria-pressed", String(b === el))); },
+  label: (el) => sheetLabel(el.dataset.id),
+  "label-pick": (el) => sheetLabel(S.labelFor.id, S.labelFor.label === el.dataset.v ? "" : el.dataset.v),
   "look-style": (el) => setLook({ style: el.dataset.v }),
   "look-accent": (el) => setLook({ accent: el.dataset.v }),
   "look-font": (el) => setLook({ font: el.dataset.v }),
@@ -579,6 +599,7 @@ async function sendRequest(userId) {
 
 /* ---------------------------------------------------------------- formularios */
 const F = {
+  async label() { await db.setLabel(S.labelFor.id, S.labelFor.label.trim().slice(0, 30)); await refresh(); closeSheet(); route(); toast("Etiqueta guardada."); },
   async signin(f) {
     const d = new FormData(f);
     await db.signIn({ email: d.get("email").trim(), password: d.get("password") });
@@ -710,6 +731,12 @@ document.addEventListener("submit", async (e) => {
   try { await F[f.dataset.form](f); } catch (err) { console.error(err); toast(errMsg(err)); } finally { if (btn) btn.disabled = false; }
 });
 document.addEventListener("input", (e) => {
+  if (e.target.matches("input[data-find]")) {
+    const box = $(e.target.dataset.find), q = fold(e.target.value.trim()); let n = 0;
+    box.querySelectorAll("[data-s]").forEach((el) => { const hit = q ? el.dataset.s.includes(q) : !el.hasAttribute("data-rest"); el.hidden = !hit; if (hit) n++; });
+    const none = box.querySelector("[data-none]"); if (none) none.hidden = n > 0 || !q;
+    return;
+  }
   if (e.target.matches("input[data-look=accent]")) { applyLook({ ...savedLook(), accent: e.target.value }); return; }
   const b = e.target.dataset && e.target.dataset.bind;
   if (b) { const [o, k] = b.split("."); S[o][k] = e.target.value; }

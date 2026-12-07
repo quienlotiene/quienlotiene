@@ -14,12 +14,21 @@ export function createDemo() {
     tomas: { id: "tomas", username: "tomi", display_name: "Tomás" },
     marta: { id: "marta", username: "marta_p", display_name: "Marta" },
     lucia: { id: "lucia", username: "lucia", display_name: "Lucía" },
+    nico: { id: "nico", username: "nico_r", display_name: "Nico" },
+    sofi: { id: "sofi", username: "sofi", display_name: "Sofía" },
+    hernan: { id: "hernan", username: "hernan", display_name: "Hernán" },
+    vero: { id: "vero", username: "vero_m", display_name: "Vero" },
   };
+  const labels = { majo: "Esposo/a", tomas: "Cuñado/a" };
   let friendships = [
     { id: "f1", requester_id: "me", addressee_id: "majo", status: "accepted" },
     { id: "f2", requester_id: "me", addressee_id: "tomas", status: "accepted" },
     { id: "f3", requester_id: "marta", addressee_id: "me", status: "accepted" },
     { id: "f4", requester_id: "lucia", addressee_id: "me", status: "pending" },
+    { id: "f5", requester_id: "me", addressee_id: "nico", status: "accepted" },
+    { id: "f6", requester_id: "sofi", addressee_id: "me", status: "accepted" },
+    { id: "f7", requester_id: "me", addressee_id: "hernan", status: "accepted" },
+    { id: "f8", requester_id: "me", addressee_id: "vero", status: "accepted" },
   ];
   const photo = (k) => "demo:" + k;
   let items = [
@@ -40,7 +49,7 @@ export function createDemo() {
 
   const friendsList = () => friendships.map((f) => {
     const other = f.requester_id === ME ? f.addressee_id : f.requester_id;
-    return { id: f.id, status: f.status, incoming: f.addressee_id === ME, profile: profiles[other] };
+    return { id: f.id, status: f.status, incoming: f.addressee_id === ME, profile: { ...profiles[other], label: labels[other] || "" } };
   });
 
   return {
@@ -92,6 +101,8 @@ export function createDemo() {
     },
     async closeRequest(id) { requests.find((x) => x.id === id).status = "closed"; },
     async friends() { return friendsList(); },
+    async setLabel(id, label) { if (label) labels[id] = label; else delete labels[id]; },
+    async borrowerCounts() { const n = {}; items.forEach((it) => { if (it.loan && it.loan.borrower_user_id) n[it.loan.borrower_user_id] = (n[it.loan.borrower_user_id] || 0) + 1; }); return n; },
     async find(q) {
       const s = q.trim().toLowerCase().replace(/^@/, "");
       return Object.values(profiles).filter((p) => p.id !== ME && (p.username === s)).map(({ id, username, display_name }) => ({ id, username, display_name }));

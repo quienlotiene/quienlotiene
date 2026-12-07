@@ -111,11 +111,22 @@ export function createSupa({ SUPABASE_URL, SUPABASE_KEY, webBase }) {
       const rows = unwrap(await sb.from("friendships").select("*"));
       const ids = [...new Set(rows.flatMap((r) => [r.requester_id, r.addressee_id]))].filter((x) => x !== me);
       const profs = ids.length ? unwrap(await sb.from("profiles").select("id, username, display_name").in("id", ids)) : [];
-      const byId = Object.fromEntries(profs.map((p) => [p.id, p]));
+      const labels = Object.fromEntries(unwrap(await sb.from("contact_labels").select("contact_id, label")).map((r) => [r.contact_id, r.label]));
+      const byId = Object.fromEntries(profs.map((p) => [p.id, { ...p, label: labels[p.id] || "" }]));
       return rows.map((r) => {
         const other = r.requester_id === me ? r.addressee_id : r.requester_id;
         return { id: r.id, status: r.status, incoming: r.addressee_id === me, profile: byId[other] };
       }).filter((f) => f.profile);
+    },
+    async setLabel(contactId, label) {
+      const me = await myId();
+      unwrap(await sb.from("contact_labels").delete().eq("user_id", me).eq("contact_id", contactId));
+      if (label) unwrap(await sb.from("contact_labels").insert({ user_id: me, contact_id: contactId, label }));
+    },
+    async borrowerCounts() {
+      const rows = unwrap(await sb.from("loans").select("borrower_user_id").not("borrower_user_id", "is", null).order("lent_at", { ascending: false }).limit(300));
+      const n = {}; rows.forEach((r) => { n[r.borrower_user_id] = (n[r.borrower_user_id] || 0) + 1; });
+      return n;
     },
     async find(q) { return unwrap(await sb.rpc("find_user", { p_query: q })); },
     async profileByUsername(u) { const r = unwrap(await sb.rpc("find_user", { p_query: u })); return r[0] || null; },

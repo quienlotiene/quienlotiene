@@ -253,7 +253,7 @@ dialog .acts .btn { flex: 1; }
 .auth { display: grid; min-height: 100dvh; }
 .auth-art { padding: 28px 20px 8px; position: relative; overflow: hidden; }
 .auth-art .brandmark { font-size: 22px; }
-.auth-art h1 { font-size: clamp(40px, 11vw, 76px); font-weight: 800; letter-spacing: -0.04em; margin: 26px 0 8px; max-width: 9ch; }
+.auth-art h1 { font-size: clamp(40px, 11vw, 76px); font-weight: 800; letter-spacing: -0.04em; margin: 26px 0 8px; max-width: 10ch; }
 .auth-art p { color: var(--muted); max-width: 36ch; font-size: 17px; }
 .collage { position: relative; height: 215px; margin-top: 18px; }
 .collage .tile { position: absolute; width: 112px; padding: 6px 6px 8px; }

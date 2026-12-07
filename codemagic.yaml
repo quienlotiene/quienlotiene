@@ -1,0 +1,61 @@
+# Compilación de ¿Quién lo tiene? en Codemagic (Android).
+# Se inicia a mano desde Codemagic: Start new build → elegir el workflow.
+# mac_mini_m2 es la máquina que entra en el plan gratuito de Codemagic (500 minutos por mes).
+# Si activás la facturación podés usar linux_x2, que es más barata por minuto.
+
+workflows:
+
+  # 1) APK de prueba: se instala directo en un celular para probar. No necesita firma ni cuenta en Google Play.
+  android-prueba:
+    name: Android - APK de prueba
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      node: 22
+      java: 21
+    scripts:
+      - name: Instalar dependencias
+        script: npm ci
+      - name: Armar la web y copiarla al proyecto de Android
+        script: |
+          npm run build:web
+          npx cap sync android
+      - name: Indicar dónde está el SDK de Android
+        script: echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/android/local.properties"
+      - name: Compilar el APK
+        script: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug -PversionCode=$BUILD_NUMBER -PversionName=1.0.$BUILD_NUMBER
+    artifacts:
+      - android/app/build/outputs/**/*.apk
+
+  # 2) Publicación: AAB firmado para subir a Google Play (y APK firmado para compartir).
+  #    Antes hay que cargar el keystore en Codemagic con el nombre de referencia "quienlotiene_keystore"
+  #    (Teams → Code signing identities → Android keystores). Ver GUIA-COMPILAR.md.
+  android-publicacion:
+    name: Android - AAB firmado para Google Play
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      android_signing:
+        - quienlotiene_keystore
+      node: 22
+      java: 21
+    scripts:
+      - name: Instalar dependencias
+        script: npm ci
+      - name: Armar la web y copiarla al proyecto de Android
+        script: |
+          npm run build:web
+          npx cap sync android
+      - name: Indicar dónde está el SDK de Android
+        script: echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/android/local.properties"
+      - name: Compilar AAB y APK firmados
+        script: |
+          cd android
+          chmod +x gradlew
+          ./gradlew bundleRelease assembleRelease -PversionCode=$BUILD_NUMBER -PversionName=1.0.$BUILD_NUMBER
+    artifacts:
+      - android/app/build/outputs/**/*.aab
+      - android/app/build/outputs/**/*.apk

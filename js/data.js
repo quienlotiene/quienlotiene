@@ -1,10 +1,10 @@
 // Acceso a Supabase. Misma interfaz que demo.js.
-export function createSupa({ SUPABASE_URL, SUPABASE_KEY }) {
+export function createSupa({ SUPABASE_URL, SUPABASE_KEY, webBase }) {
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
   });
   const unwrap = ({ data, error }) => { if (error) throw error; return data; };
-  const redirectTo = location.origin + location.pathname;
+  const redirectTo = webBase;
   const urlCache = new Map();
   let uidCache = null;
 

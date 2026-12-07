@@ -1,9 +1,11 @@
-import { SUPABASE_URL, SUPABASE_KEY } from "./config.js";
+import { SUPABASE_URL, SUPABASE_KEY, WEB_URL } from "./config.js";
 import { createSupa } from "./data.js";
 import { createDemo } from "./demo.js";
 import { art } from "./art.js";
 
-const db = SUPABASE_URL && SUPABASE_KEY ? createSupa({ SUPABASE_URL, SUPABASE_KEY }) : createDemo();
+// Dirección pública de la web: se usa en los links de invitación y de correo (dentro de la app instalada la dirección real es interna)
+const webBase = () => WEB_URL || location.origin + location.pathname;
+const db = SUPABASE_URL && SUPABASE_KEY ? createSupa({ SUPABASE_URL, SUPABASE_KEY, webBase: webBase() }) : createDemo();
 const $ = (s, r = document) => r.querySelector(s);
 const app = $("#app");
 const sheet = $("#sheet");
@@ -229,7 +231,7 @@ function viewItem(id) {
   let state = "";
   if (borrowedByMe(it)) {
     const d = daysSince(loan.lent_at);
-    state = `<div class="status"><h2>¿Quién lo tiene?</h2><p>Te lo prestó ${esc(personName(it.owner_id))} ${agoText(d)}${loan.due_at ? `, para devolver el ${fmtDate(loan.due_at)}` : ""}.</p>
+    state = `<div class="status"><h2>Lo tenés vos</h2><p>Te lo prestó ${esc(personName(it.owner_id))} ${agoText(d)}${loan.due_at ? `, para devolver el ${fmtDate(loan.due_at)}` : ""}.</p>
       <div class="acts">${loan.borrower_says_returned_at ? `<span class="pill in">Ya avisaste que lo devolviste</span>` : `<button class="btn" data-act="say-returned" data-loan="${loan.id}">${ic("check")}Ya lo devolví</button>`}</div></div>`;
   } else if (loan) {
     const d = daysSince(loan.lent_at), late = loan.due_at && loan.due_at < today();
@@ -326,7 +328,7 @@ function viewPeople() {
   ${ok.length ? `<div class="list">${ok.map((f) => { const n = S.items.filter((it) => isOut(it) && it.loan.borrower_user_id === f.profile.id).length; return `<div class="row">${avatar(f.profile.display_name)}<div class="grow"><div class="t">${esc(f.profile.display_name)}</div><div class="hint">@${esc(f.profile.username)}${n ? ` · tiene ${n} ${plural(n, "cosa tuya", "cosas tuyas")}` : ""}</div></div><button class="btn alt sm" data-act="unfriend" data-id="${f.id}">Quitar</button></div>`; }).join("")}</div>` : `<div class="empty"><h2>Todavía no agregaste a nadie</h2><p>Buscala por usuario o mandale tu link de invitación.</p></div>`}
   ${sent.length ? `<h2 class="h2">Esperando respuesta</h2><div class="list">${sent.map((f) => `<div class="row">${avatar(f.profile.display_name)}<div class="grow"><div class="t">${esc(f.profile.display_name)}</div><div class="hint">@${esc(f.profile.username)}</div></div><button class="btn alt sm" data-act="unfriend" data-id="${f.id}">Cancelar</button></div>`).join("")}</div>` : ""}`;
 }
-const inviteLink = () => `${location.origin}${location.pathname}#/u/${S.me.username}`;
+const inviteLink = () => `${webBase()}#/u/${S.me.username}`;
 
 function viewInvite(username) {
   return `<div class="hero"><h1>Invitación</h1></div><div class="panel" id="invite"><p class="sub">Buscando a @${esc(username)}…</p></div>`;
@@ -373,7 +375,7 @@ function viewAuth() {
       <div class="field"><label for="a-pass">Contraseña</label><input id="a-pass" name="password" type="password" autocomplete="current-password" required></div>
       <button class="btn block" type="submit">Entrar</button></form><p style="margin-top:14px"><button class="link" data-act="auth-mode" data-v="forgot">Olvidé mi contraseña</button></p>`;
   app.innerHTML = `<div class="auth">
-    <section class="auth-art"><a class="brandmark" href="#/">${MARK}¿Quién lo tiene?</a><h1>¿Quién lo tiene?.</h1><p>Anotá qué prestaste y a quién. Así te acordás vos, y se acuerdan ellos.</p><div class="collage" aria-hidden="true">${collage}</div></section>
+    <section class="auth-art"><a class="brandmark" href="#/">${MARK}¿Quién lo tiene?</a><h1>¿Quién lo tiene?</h1><p>Anotá qué prestaste y a quién. Así te acordás vos, y se acuerdan ellos.</p><div class="collage" aria-hidden="true">${collage}</div></section>
     <section class="auth-form"><div class="auth-card">${S.authNote ? `<div class="notice" style="margin:0 0 14px">${esc(S.authNote)}</div>` : ""}${seg}${form}</div></section></div>`;
 }
 
@@ -697,5 +699,5 @@ window.addEventListener("hashchange", route);
   });
   try { const s = await db.session(); if (s) await load(s); } catch (e) { console.error(e); }
   route();
-  if ("serviceWorker" in navigator && location.protocol.startsWith("http") && !db.demo) navigator.serviceWorker.register("sw.js").catch(() => {});
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http") && !db.demo && !window.Capacitor) navigator.serviceWorker.register("sw.js").catch(() => {});
 })();

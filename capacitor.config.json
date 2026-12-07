@@ -1,0 +1,8 @@
+{
+  "appId": "com.quienlotiene.app",
+  "appName": "¿Quién lo tiene?",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}

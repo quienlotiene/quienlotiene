@@ -187,7 +187,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: .8; }
 
 /* ---------- Tarjetas simples, listas ---------- */
 .panel { background: var(--surface); border-radius: 20px; padding: 18px; border: 1px solid var(--line); }
-.list { display: grid; gap: 10px; padding-bottom: 14px; }
+.list { display: grid; gap: 10px; }
 .row { display: flex; align-items: center; gap: 14px; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
 .row .grow { flex: 1; min-width: 0; }
 .row .t { font-weight: 700; overflow-wrap: anywhere; }
@@ -320,3 +320,44 @@ dialog .acts .btn { flex: 1; }
 .rv-ph img { width: 100%; height: 100%; object-fit: cover; }
 .rv .grow { display: grid; gap: 8px; }
 .rv select { min-height: 44px; }
+
+
+/* ---------- Estilos predefinidos (se eligen en Ajustes → Apariencia) ---------- */
+:root[data-style="rosa"] { --bg:#fdf0f4;--surface:#ffffff;--paper:#ffffff;--ink:#3a1830;--muted:#84607a;--line:#f0d2de;--brand:#d6407f;--brand-ink:#ffffff;--brand-soft:#fbdce8; }
+:root[data-style="rosa"][data-theme="dark"] { --bg:#1f0f1a;--surface:#2b1624;--paper:#351c2d;--ink:#ffeaf3;--muted:#d3a5bd;--line:#4a2a40;--brand:#ff7fb0;--brand-ink:#2a0f1e;--brand-soft:#4a2038; }
+@media (prefers-color-scheme: dark) { :root[data-style="rosa"]:not([data-theme="light"]) { --bg:#1f0f1a;--surface:#2b1624;--paper:#351c2d;--ink:#ffeaf3;--muted:#d3a5bd;--line:#4a2a40;--brand:#ff7fb0;--brand-ink:#2a0f1e;--brand-soft:#4a2038; } }
+:root[data-style="oceano"] { --bg:#e9f4f6;--surface:#ffffff;--paper:#ffffff;--ink:#0a2a33;--muted:#50737c;--line:#cfe3e8;--brand:#0b7c8f;--brand-ink:#ffffff;--brand-soft:#d2eef2; }
+:root[data-style="oceano"][data-theme="dark"] { --bg:#07161b;--surface:#0d242b;--paper:#123039;--ink:#e6f7fa;--muted:#98bec6;--line:#1d4350;--brand:#4fd0e3;--brand-ink:#06222a;--brand-soft:#123c47; }
+@media (prefers-color-scheme: dark) { :root[data-style="oceano"]:not([data-theme="light"]) { --bg:#07161b;--surface:#0d242b;--paper:#123039;--ink:#e6f7fa;--muted:#98bec6;--line:#1d4350;--brand:#4fd0e3;--brand-ink:#06222a;--brand-soft:#123c47; } }
+:root[data-style="bosque"] { --bg:#eef3ea;--surface:#ffffff;--paper:#ffffff;--ink:#16241a;--muted:#55695a;--line:#d5e0cf;--brand:#2f7d3a;--brand-ink:#ffffff;--brand-soft:#dcecd6; }
+:root[data-style="bosque"][data-theme="dark"] { --bg:#0d1710;--surface:#142119;--paper:#1b2c20;--ink:#eaf5ec;--muted:#9db8a3;--line:#26402d;--brand:#7fd68a;--brand-ink:#0b1a0f;--brand-soft:#1f3a26; }
+@media (prefers-color-scheme: dark) { :root[data-style="bosque"]:not([data-theme="light"]) { --bg:#0d1710;--surface:#142119;--paper:#1b2c20;--ink:#eaf5ec;--muted:#9db8a3;--line:#26402d;--brand:#7fd68a;--brand-ink:#0b1a0f;--brand-soft:#1f3a26; } }
+:root[data-style="atardecer"] { --bg:#fbf0e6;--surface:#ffffff;--paper:#ffffff;--ink:#2b1710;--muted:#7a5a4a;--line:#efd8c6;--brand:#e2551d;--brand-ink:#ffffff;--brand-soft:#fddcc9; }
+:root[data-style="atardecer"][data-theme="dark"] { --bg:#1c110c;--surface:#2a1912;--paper:#35211a;--ink:#fff0e6;--muted:#d1ab97;--line:#4a3025;--brand:#ff8a52;--brand-ink:#2a1008;--brand-soft:#4a2616; }
+@media (prefers-color-scheme: dark) { :root[data-style="atardecer"]:not([data-theme="light"]) { --bg:#1c110c;--surface:#2a1912;--paper:#35211a;--ink:#fff0e6;--muted:#d1ab97;--line:#4a3025;--brand:#ff8a52;--brand-ink:#2a1008;--brand-soft:#4a2616; } }
+
+/* Color de acento elegido por la persona: pisa solo el color principal del estilo */
+:root[data-accent="custom"] { --brand: var(--a-l); --brand-ink: var(--a-li); --brand-soft: color-mix(in srgb, var(--a-l) 14%, var(--surface)); }
+:root[data-accent="custom"][data-theme="dark"] { --brand: var(--a-d); --brand-ink: var(--a-di); --brand-soft: color-mix(in srgb, var(--a-d) 22%, var(--surface)); }
+@media (prefers-color-scheme: dark) {
+  :root[data-accent="custom"]:not([data-theme="light"]) { --brand: var(--a-d); --brand-ink: var(--a-di); --brand-soft: color-mix(in srgb, var(--a-d) 22%, var(--surface)); }
+}
+
+/* Tipo de letra */
+:root[data-font="sistema"] { --font-display: system-ui, -apple-system, "Segoe UI", sans-serif; --font-body: system-ui, -apple-system, "Segoe UI", sans-serif; }
+:root[data-font="serif"] { --font-display: Georgia, "Iowan Old Style", "Times New Roman", serif; --font-body: system-ui, -apple-system, "Segoe UI", sans-serif; }
+
+/* Selector de estilo y color (Ajustes) */
+.look { display: grid; gap: 18px; }
+.look .lbl { display: block; font-weight: 700; margin-bottom: 8px; }
+.styles { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; }
+.style-opt { display: grid; gap: 8px; padding: 10px; text-align: left; border-radius: 14px; border: 2px solid var(--line); background: var(--surface); font-weight: 700; }
+.style-opt[aria-pressed="true"] { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand); }
+.style-opt .sw { display: flex; height: 28px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); }
+.style-opt .sw i { flex: 1; }
+.swatches { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.swatch { width: 40px; height: 40px; border-radius: 50%; border: 3px solid var(--surface); box-shadow: 0 0 0 2px var(--line); padding: 0; }
+.swatch[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--ink); }
+.swatch.none { background: var(--surface); display: grid; place-items: center; font-size: 12px; font-weight: 800; }
+.swatches input[type=color] { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.contact-btn { margin-bottom: 14px; }

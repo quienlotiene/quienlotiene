@@ -14,7 +14,14 @@
   <link rel="stylesheet" href="css/styles.css">
   <script>
     /* aplica el tema guardado antes de pintar, para evitar el destello */
-    try { var t = localStorage.getItem("ltv-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
+    try {
+      var d = document.documentElement, t = localStorage.getItem("ltv-theme");
+      if (t === "light" || t === "dark") d.dataset.theme = t;
+      var l = JSON.parse(localStorage.getItem("ltv-look") || "{}");
+      if (l.style && l.style !== "clasico") d.dataset.style = l.style;
+      if (l.font && l.font !== "moderna") d.dataset.font = l.font;
+      if (l.accent && l.vars) { d.dataset.accent = "custom"; for (var k in l.vars) d.style.setProperty(k, l.vars[k]); }
+    } catch (e) {}
   </script>
 </head>
 <body>

@@ -59,13 +59,41 @@ function errMsg(e) {
   return m || "Algo salió mal. Probá de nuevo.";
 }
 
-/* ---------------------------------------------------------------- tema */
+/* ---------------------------------------------------------------- tema y apariencia */
 function applyTheme(t) {
   const r = document.documentElement;
   if (t === "light" || t === "dark") r.dataset.theme = t; else delete r.dataset.theme;
   try { localStorage.setItem("ltv-theme", t); } catch {}
 }
 const savedTheme = () => { try { return localStorage.getItem("ltv-theme") || "auto"; } catch { return "auto"; } };
+
+const STYLES = [["clasico", "Clásico", ["#eef1f8", "#2b44ff", "#11162b"]], ["rosa", "Rosa pastel", ["#fdf0f4", "#d6407f", "#3a1830"]], ["oceano", "Océano", ["#e9f4f6", "#0b7c8f", "#0a2a33"]], ["bosque", "Bosque", ["#eef3ea", "#2f7d3a", "#16241a"]], ["atardecer", "Atardecer", ["#fbf0e6", "#e2551d", "#2b1710"]]];
+const ACCENTS = ["#2b44ff", "#d6407f", "#0b7c8f", "#2f7d3a", "#e2551d", "#7a3cff", "#c79100", "#e03131"];
+const FONTS = [["moderna", "Moderna"], ["sistema", "Simple"], ["serif", "Con serif"]];
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const hex = (c) => "#" + c.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
+const lum = (h) => { const [r, g, b] = rgb(h).map((v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+const inkOn = (h) => (lum(h) > .35 ? "#11162b" : "#ffffff");
+const lighten = (h, k) => hex(rgb(h).map((v) => v + (255 - v) * k));
+function savedLook() { try { return { style: "clasico", accent: "", font: "moderna", ...JSON.parse(localStorage.getItem("ltv-look") || "{}") }; } catch { return { style: "clasico", accent: "", font: "moderna" }; } }
+function applyLook(look) {
+  const r = document.documentElement;
+  if (look.style && look.style !== "clasico") r.dataset.style = look.style; else delete r.dataset.style;
+  if (look.font && look.font !== "moderna") r.dataset.font = look.font; else delete r.dataset.font;
+  const vars = {};
+  if (look.accent) {
+    const d = lighten(look.accent, .45);
+    Object.assign(vars, { "--a-l": look.accent, "--a-li": inkOn(look.accent), "--a-d": d, "--a-di": inkOn(d) });
+    r.dataset.accent = "custom";
+  } else delete r.dataset.accent;
+  ["--a-l", "--a-li", "--a-d", "--a-di"].forEach((k) => r.style.removeProperty(k));
+  Object.entries(vars).forEach(([k, v]) => r.style.setProperty(k, v));
+  try { localStorage.setItem("ltv-look", JSON.stringify({ style: look.style, accent: look.accent, font: look.font, vars })); } catch {}
+}
+function setLook(patch) {
+  applyLook({ ...savedLook(), ...patch });
+  const m = $("#main"); if (m && location.hash.startsWith("#/ajustes")) m.innerHTML = viewSettings();
+}
 
 /* ---------------------------------------------------------------- estado */
 const S = { user: null, me: null, email: "", items: [], friends: [], recovery: false, authMode: "in", authNote: "", filter: "todas", q: "", draft: null, lend: null, requests: { incoming: [], mine: [] }, ask: null, reply: null, batch: null, afterSave: null, preName: "" };
@@ -327,14 +355,12 @@ function viewPeople() {
   const sent = S.friends.filter((f) => f.status === "pending" && !f.incoming);
   const ok = S.friends.filter((f) => f.status === "accepted");
   const link = inviteLink();
-  return `<div class="hero"><h1>Personas</h1></div>
+  return `<div class="hero"><h1>Personas</h1><p>Agregá a tu pareja, familia y amigos para prestarles cosas y compartir las tuyas.</p></div>
   <h2 class="h2">Tu gente</h2>
   ${ok.length ? `<div class="list">${ok.map((f) => { const n = S.items.filter((it) => isOut(it) && it.loan.borrower_user_id === f.profile.id).length; return `<div class="row">${avatar(f.profile.display_name)}<div class="grow"><div class="t">${esc(f.profile.display_name)}</div><div class="hint">@${esc(f.profile.username)}${n ? ` · tiene ${n} ${plural(n, "cosa tuya", "cosas tuyas")}` : ""}</div></div><button class="btn alt sm" data-act="unfriend" data-id="${f.id}">Quitar</button></div>`; }).join("")}</div>` : `<div class="empty"><h2>Todavía no agregaste a nadie</h2><p>Buscala por usuario o mandale tu link de invitación.</p></div>`}
-  <div class="hero"><p>Agregá a tu pareja, familia y amigos para compartir cosas.</p></div>
+  ${inc.length ? `<h2 class="h2">Quieren agregarte</h2><div class="list">${inc.map((f) => `<div class="row">${avatar(f.profile.display_name)}<div class="grow"><div class="t">${esc(f.profile.display_name)}</div><div class="hint">@${esc(f.profile.username)}</div></div><button class="btn sm" data-act="accept" data-id="${f.id}">Aceptar</button><button class="btn alt sm" data-act="reject" data-id="${f.id}">Rechazar</button></div>`).join("")}</div>` : ""}
   <div class="panel"><form data-form="find" novalidate><div class="field" style="margin-bottom:12px"><label for="p-q">Buscar por usuario o correo</label><input id="p-q" type="text" autocapitalize="none" autocomplete="off" placeholder="@usuario o correo completo"><span class="hint">Por correo solo aparece si lo escribís completo.</span></div><button class="btn" type="submit">Buscar</button></form><div id="found" style="margin-top:14px"></div></div>
   <div class="panel" style="margin-top:14px"><h2 style="font-size:20px">Tu link de invitación</h2><p class="hint" style="margin:6px 0 12px">Mandalo por WhatsApp. Quien lo abra se registra (o entra) y te puede agregar.</p><div class="row"><span class="grow t" style="font-size:14px;overflow-wrap:anywhere">${esc(link)}</span></div><div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap"><button class="btn soft sm" data-act="copy-link">${ic("copy")}Copiar</button><a class="btn soft sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent("Sumate a ¿Quién lo tiene? para anotar lo que nos prestamos: " + link)}">${ic("chat")}Mandar por WhatsApp</a></div></div>
-  ${inc.length ? `<h2 class="h2">Quieren agregarte</h2><div class="list">${inc.map((f) => `<div class="row">${avatar(f.profile.display_name)}<div class="grow"><div class="t">${esc(f.profile.display_name)}</div><div class="hint">@${esc(f.profile.username)}</div></div><button class="btn sm" data-act="accept" data-id="${f.id}">Aceptar</button><button class="btn alt sm" data-act="reject" data-id="${f.id}">Rechazar</button></div>`).join("")}</div>` : ""}
-  
   ${sent.length ? `<h2 class="h2">Esperando respuesta</h2><div class="list">${sent.map((f) => `<div class="row">${avatar(f.profile.display_name)}<div class="grow"><div class="t">${esc(f.profile.display_name)}</div><div class="hint">@${esc(f.profile.username)}</div></div><button class="btn alt sm" data-act="unfriend" data-id="${f.id}">Cancelar</button></div>`).join("")}</div>` : ""}`;
 }
 const inviteLink = () => `${webBase()}#/u/${S.me.username}`;
@@ -351,12 +377,17 @@ async function fillInvite(username) {
 }
 
 function viewSettings() {
-  const t = savedTheme();
+  const t = savedTheme(), lk = savedLook();
   return `<div class="hero"><h1>Ajustes</h1></div>
   <div class="panel"><div class="row" style="border:0;padding:0">${avatar(S.me.display_name, true)}<div class="grow"><div class="t">${esc(S.me.display_name)}</div><div class="hint">@${esc(S.me.username)} · ${esc(S.email)}</div></div></div>
     <form data-form="name" style="margin-top:18px" novalidate><div class="field"><label for="s-name">Nombre que ven los demás</label><input id="s-name" type="text" maxlength="40" value="${esc(S.me.display_name)}"></div><button class="btn soft sm" type="submit">Guardar nombre</button></form></div>
   <h2 class="h2">Apariencia</h2>
-  <div class="panel"><div class="seg" role="group" aria-label="Modo">${[["auto", "Automático"], ["light", "Claro"], ["dark", "Oscuro"]].map((m) => `<button type="button" data-act="theme" data-v="${m[0]}" aria-pressed="${t === m[0]}">${m[1]}</button>`).join("")}</div><p class="hint" style="margin-top:10px">Automático sigue el modo de tu celular.</p></div>
+  <div class="panel look">
+    <div><span class="lbl">Modo</span><div class="seg" role="group" aria-label="Modo">${[["auto", "Automático"], ["light", "Claro"], ["dark", "Oscuro"]].map((m) => `<button type="button" data-act="theme" data-v="${m[0]}" aria-pressed="${t === m[0]}">${m[1]}</button>`).join("")}</div><p class="hint" style="margin-top:10px">Automático sigue el modo de tu celular.</p></div>
+    <div><span class="lbl">Estilo</span><div class="styles">${STYLES.map((x) => `<button type="button" class="style-opt" data-act="look-style" data-v="${x[0]}" aria-pressed="${lk.style === x[0]}">${x[1]}<span class="sw"><i style="background:${x[2][0]}"></i><i style="background:${x[2][1]}"></i><i style="background:${x[2][2]}"></i></span></button>`).join("")}</div></div>
+    <div><span class="lbl">Color principal</span><div class="swatches" role="group" aria-label="Color principal"><button type="button" class="swatch none" data-act="look-accent" data-v="" aria-pressed="${!lk.accent}" aria-label="Color del estilo">Auto</button>${ACCENTS.map((c) => `<button type="button" class="swatch" data-act="look-accent" data-v="${c}" style="background:${c}" aria-pressed="${lk.accent === c}" aria-label="Color ${c}"></button>`).join("")}<input type="color" data-look="accent" value="${lk.accent || "#2b44ff"}" aria-label="Elegir otro color"></div></div>
+    <div><span class="lbl">Letra</span><div class="seg" role="group" aria-label="Letra">${FONTS.map((f) => `<button type="button" data-act="look-font" data-v="${f[0]}" aria-pressed="${lk.font === f[0]}">${f[1]}</button>`).join("")}</div><p class="hint" style="margin-top:10px">La apariencia se guarda en este dispositivo.</p></div>
+  </div>
   <h2 class="h2">Privacidad</h2>
   <div class="panel"><label class="row" style="border:0;padding:0;cursor:pointer"><input type="checkbox" data-act="findable" ${S.me.findable_by_email ? "checked" : ""} style="width:22px;height:22px"><span class="grow"><span class="t">Que me encuentren por correo</span><br><span class="hint">Solo si escriben tu correo completo. Siempre te pueden buscar por usuario.</span></span></label></div>
   <h2 class="h2">Cuenta</h2>
@@ -418,12 +449,22 @@ function openSheet(html) { sheet.innerHTML = html; if (!sheet.open) sheet.showMo
 function closeSheet() { if (sheet.open) sheet.close(); }
 sheet.addEventListener("click", (e) => { if (e.target === sheet) closeSheet(); });
 
+const hasContacts = () => "contacts" in navigator && "ContactsManager" in window;
+function normPhone(raw) {
+  let n = String(raw).replace(/\D/g, "");
+  if (n.startsWith("00")) n = n.slice(2);
+  if (n.startsWith("0")) n = n.slice(1);
+  if (n.length === 12 && !n.startsWith("54")) for (const a of [3, 4, 2]) if (n.slice(a, a + 2) === "15") { n = n.slice(0, a) + n.slice(a + 2); break; }
+  if (n.length === 10) n = "549" + n;
+  else if (n.startsWith("54") && !n.startsWith("549") && n.length === 12) n = "549" + n.slice(2);
+  return n;
+}
 function sheetLend() {
   const L = S.lend, friends = accepted();
   const it = S.items.find((x) => x.id === L.item_id);
   openSheet(`<form data-form="lend" novalidate><h2>Prestar ${esc(it.name)}</h2><p class="sub">¿A quién se lo das?</p>
     <div class="pick"><div class="chips">${friends.map((f) => `<button type="button" class="chip" data-act="lend-who" data-v="${f.id}" aria-pressed="${L.who === f.id}">${esc(f.display_name)}</button>`).join("")}<button type="button" class="chip" data-act="lend-who" data-v="other" aria-pressed="${L.who === "other"}">Otra persona</button></div></div>
-    ${L.who === "other" ? `<div class="field"><label for="l-name">Nombre</label><input id="l-name" type="text" maxlength="60" value="${esc(L.name)}" data-bind="lend.name" placeholder="Ej.: Vecina del 3°A"></div><div class="field"><label for="l-phone">Celular (opcional)</label><input id="l-phone" type="tel" value="${esc(L.phone)}" data-bind="lend.phone" placeholder="Con código de país, ej. 5493434123456"><span class="hint">Sirve para mandarle el recordatorio por WhatsApp.</span></div>` : ""}
+    ${L.who === "other" ? `${hasContacts() ? `<button type="button" class="btn soft contact-btn" data-act="pick-contact">${ic("users")}Elegir de mis contactos</button>` : ""}<div class="field"><label for="l-name">Nombre</label><input id="l-name" type="text" maxlength="60" value="${esc(L.name)}" data-bind="lend.name" placeholder="Ej.: Vecina del 3°A"></div><div class="field"><label for="l-phone">Celular (opcional)</label><input id="l-phone" type="tel" value="${esc(L.phone)}" data-bind="lend.phone" placeholder="Con código de país, ej. 5493434123456"><span class="hint">Sirve para mandarle el recordatorio por WhatsApp.</span></div>` : ""}
     <div class="field"><label for="l-date">Fecha en que se lo diste</label><input id="l-date" type="date" max="${today()}" value="${L.lent_at}" data-bind="lend.lent_at"></div>
     <div class="field"><label for="l-due">Quedó en devolverlo antes del (opcional)</label><input id="l-due" type="date" min="${L.lent_at}" value="${L.due_at}" data-bind="lend.due_at"></div>
     <div class="field"><label for="l-place">Dónde quedó (opcional)</label><input id="l-place" type="text" maxlength="200" value="${esc(L.place_note)}" data-bind="lend.place_note" placeholder="Ej.: Lo dejé en la mesada"></div>
@@ -489,6 +530,18 @@ const A = {
   "share-mode": (el) => { S.draft.share = el.dataset.v === "1"; if (!S.draft.share) S.draft.shared_with = []; $("#main").innerHTML = viewForm(S.draft.id); hydratePhotos(); },
   "toggle-share": (el) => { const l = S.draft.shared_with, i = l.indexOf(el.dataset.id); i < 0 ? l.push(el.dataset.id) : l.splice(i, 1); el.setAttribute("aria-pressed", String(i < 0)); },
   theme: (el) => { applyTheme(el.dataset.v); document.querySelectorAll("[data-act=theme]").forEach((b) => b.setAttribute("aria-pressed", String(b === el))); },
+  "look-style": (el) => setLook({ style: el.dataset.v }),
+  "look-accent": (el) => setLook({ accent: el.dataset.v }),
+  "look-font": (el) => setLook({ font: el.dataset.v }),
+  "pick-contact": async () => {
+    try {
+      const [c] = await navigator.contacts.select(["name", "tel"], { multiple: false });
+      if (!c) return;
+      S.lend.name = (c.name && c.name[0]) || S.lend.name;
+      S.lend.phone = c.tel && c.tel[0] ? normPhone(c.tel[0]) : S.lend.phone;
+      sheetLend();
+    } catch (err) { if (err && err.name !== "AbortError") toast("No pudimos abrir tus contactos. Escribilos a mano."); }
+  },
   "auth-mode": (el) => { S.authMode = el.dataset.v; S.authNote = ""; viewAuth(); },
   lend: (el) => openLendFor(el.dataset.id, accepted().length ? null : "other"),
   "lend-who": (el) => { S.lend.who = el.dataset.v; sheetLend(); },
@@ -638,6 +691,7 @@ document.addEventListener("click", async (e) => {
 });
 document.addEventListener("change", async (e) => {
   const el = e.target;
+  if (el.matches("input[data-look=accent]")) { setLook({ accent: el.value }); return; }
   if (el.matches("input[data-act=findable]")) { try { await A.findable(el); } catch (err) { toast(errMsg(err)); el.checked = !el.checked; } return; }
   if (el.matches("input[type=file][data-batch]")) { const fs = [...el.files]; el.value = ""; return batchUpload(fs); }
   if (!el.matches("input[type=file][data-photo]") || !el.files[0]) return;
@@ -655,6 +709,7 @@ document.addEventListener("submit", async (e) => {
   try { await F[f.dataset.form](f); } catch (err) { console.error(err); toast(errMsg(err)); } finally { if (btn) btn.disabled = false; }
 });
 document.addEventListener("input", (e) => {
+  if (e.target.matches("input[data-look=accent]")) { applyLook({ ...savedLook(), accent: e.target.value }); return; }
   const b = e.target.dataset && e.target.dataset.bind;
   if (b) { const [o, k] = b.split("."); S[o][k] = e.target.value; }
   if (e.target.id === "q") { S.q = e.target.value; fillGrid(); }
@@ -701,6 +756,7 @@ window.addEventListener("hashchange", route);
 /* ---------------------------------------------------------------- arranque */
 (async function boot() {
   applyTheme(savedTheme());
+  applyLook(savedLook());
   db.onAuth(async (event, session) => {
     if (event === "PASSWORD_RECOVERY") { S.recovery = true; if (session && !S.user) { S.user = session.user; try { S.me = await db.profile(); } catch {} } route(); }
     else if (event === "SIGNED_OUT") { S.user = null; S.me = null; route(); }

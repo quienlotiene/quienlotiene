@@ -77,10 +77,17 @@ const mineOrShared = (it) => !borrowedByMe(it) || it.owner_id === S.me.id;
 
 async function refresh() { [S.items, S.friends, S.requests] = await Promise.all([db.items(), db.friends(), db.requests()]); }
 async function load(session) {
-  S.user = session.user;
-  S.me = await db.profile();
-  S.email = await db.email();
-  await refresh();
+  try {
+    S.user = session.user;
+    S.me = await db.profile();
+    S.email = await db.email();
+    await refresh();
+  } catch (e) {
+    S.user = null; S.me = null;
+    try { await db.signOut(); } catch {}
+    toast("No se pudo cargar tu cuenta: " + errMsg(e));
+    throw e;
+  }
 }
 
 /* ---------------------------------------------------------------- piezas visuales */

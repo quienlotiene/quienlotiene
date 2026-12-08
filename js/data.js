@@ -72,6 +72,7 @@ export function createSupa({ SUPABASE_URL, SUPABASE_KEY, webBase }) {
       unwrap(await sb.storage.from("fotos").upload(path, blob, { contentType: "image/jpeg" }));
       return path;
     },
+    async removePhoto(path) { await sb.storage.from("fotos").remove([path]); },
     async photoUrls(paths) {
       const need = paths.filter((p) => !urlCache.has(p));
       if (need.length) {
@@ -110,7 +111,7 @@ export function createSupa({ SUPABASE_URL, SUPABASE_KEY, webBase }) {
       const me = await myId();
       const rows = unwrap(await sb.from("friendships").select("*"));
       const ids = [...new Set(rows.flatMap((r) => [r.requester_id, r.addressee_id]))].filter((x) => x !== me);
-      const profs = ids.length ? unwrap(await sb.from("profiles").select("id, username, display_name").in("id", ids)) : [];
+      const profs = ids.length ? unwrap(await sb.from("profiles").select("id, username, display_name, avatar_path").in("id", ids)) : [];
       const labels = Object.fromEntries(unwrap(await sb.from("contact_labels").select("contact_id, label")).map((r) => [r.contact_id, r.label]));
       const byId = Object.fromEntries(profs.map((p) => [p.id, { ...p, label: labels[p.id] || "" }]));
       return rows.map((r) => {

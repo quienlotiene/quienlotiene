@@ -143,7 +143,15 @@ function tile(it) {
   else if (it.loan) st = `<div class="st">Lo tiene ${esc(it.loan.borrower_name)}</div>`;
   return `<a class="tile" href="#/cosa/${it.id}" style="--tint:${tint(it.name)}">${it.loan ? sticker(it.loan) : ""}<div class="ph">${photo}</div><div class="nm">${esc(it.name)}</div>${st}</a>`;
 }
-const avatar = (name, big) => `<span class="avatar ${big ? "lg" : ""}" style="background:${tint(name)}" aria-hidden="true">${esc(initials(name))}</span>`;
+const avatar = (p, big, zoom) => {
+  const name = typeof p === "string" ? p : p.display_name, cls = "avatar" + (big ? " lg" : "");
+  if (p && p.avatar_path) return `<img class="${cls}${zoom ? " zoomable" : ""}" data-p="${esc(p.avatar_path)}" ${zoom ? `data-zoom="${esc(name)}" tabindex="0" role="button" ` : ""}alt="${zoom ? `Ver foto de ${esc(name)} más grande` : ""}" style="background:${tint(name)}">`;
+  return `<span class="${cls}" style="background:${tint(name)}" aria-hidden="true">${esc(initials(name))}</span>`;
+};
+function zoomPhoto(path, name) {
+  openSheet(`<div class="zoom"><img data-p="${esc(path)}" alt="Foto de ${esc(name)}"><p class="t">${esc(name)}</p><div class="acts"><button class="btn alt" data-act="close">Cerrar</button></div></div>`);
+  hydratePhotos(sheet);
+}
 
 async function hydratePhotos(root = document) {
   const imgs = [...root.querySelectorAll("img[data-p]")];
@@ -163,10 +171,10 @@ function shell(active, inner) {
       <a class="brandmark" href="#/">${MARK}¿Quién lo tiene?</a>
       ${links.map((l) => `<a class="nl" href="${l[0]}"${cur(l[3])}>${ic(l[1])}${l[2]}${badge(l)}</a>`).join("")}
       <a class="btn" href="#/nueva">${ic("plus")}Agregar cosa</a>
-      <div class="me">${avatar(S.me.display_name)}<span>${esc(S.me.display_name)}</span></div>
+      <div class="me">${avatar(S.me)}<span>${esc(S.me.display_name)}</span></div>
     </aside>
     <div>
-      <header class="topbar"><a class="brandmark" href="#/">${MARK}¿Quién lo tiene?</a><a href="#/ajustes" aria-label="Ajustes">${avatar(S.me.display_name)}</a></header>
+      <header class="topbar"><a class="brandmark" href="#/">${MARK}¿Quién lo tiene?</a><a href="#/ajustes" aria-label="Ajustes">${avatar(S.me)}</a></header>
       <main class="main" id="main">${inner}</main>
     </div>
     <nav class="nav" aria-label="Principal">${nav(links[0])}${nav(links[1])}<a class="fab" href="#/nueva" aria-label="Agregar cosa">${ic("plus")}</a>${nav(links[2])}${nav(links[3])}</nav>
@@ -368,11 +376,11 @@ function viewPeople() {
   const link = inviteLink();
   return `<div class="hero"><h1>Personas</h1><p>Agregá a tu pareja, familia y amigos para prestarles cosas y compartir las tuyas.</p></div>
   <h2 class="h2">Tu gente</h2>
-  ${ok.length ? `${finder("#gente")}<div class="list" id="gente">${ok.map((f) => { const n = S.items.filter((it) => isOut(it) && it.loan.borrower_user_id === f.profile.id).length; return `<div class="row" data-s="${sTxt(f.profile)}">${avatar(f.profile.display_name)}<div class="grow"><div class="t">${esc(f.profile.display_name)}${f.profile.label ? ` <span class="pill sm">${esc(f.profile.label)}</span>` : ""}</div><div class="hint">@${esc(f.profile.username)}${n ? ` · tiene ${n} ${plural(n, "cosa tuya", "cosas tuyas")}` : ""}</div><button class="link sm" data-act="label" data-id="${f.profile.id}">${f.profile.label ? "Cambiar etiqueta" : "Poner etiqueta"}</button></div><button class="btn alt sm" data-act="unfriend" data-id="${f.id}">Quitar</button></div>`; }).join("")}${noneMsg()}</div>` : `<div class="empty"><h2>Todavía no agregaste a nadie</h2><p>Buscala por usuario o mandale tu link de invitación.</p></div>`}
-  ${inc.length ? `<h2 class="h2">Quieren agregarte</h2><div class="list">${inc.map((f) => `<div class="row">${avatar(f.profile.display_name)}<div class="grow"><div class="t">${esc(f.profile.display_name)}</div><div class="hint">@${esc(f.profile.username)}</div></div><button class="btn sm" data-act="accept" data-id="${f.id}">Aceptar</button><button class="btn alt sm" data-act="reject" data-id="${f.id}">Rechazar</button></div>`).join("")}</div>` : ""}
+  ${ok.length ? `${finder("#gente")}<div class="list" id="gente">${ok.map((f) => { const n = S.items.filter((it) => isOut(it) && it.loan.borrower_user_id === f.profile.id).length; return `<div class="row" data-s="${sTxt(f.profile)}">${avatar(f.profile, false, true)}<div class="grow"><div class="t">${esc(f.profile.display_name)}${f.profile.label ? ` <span class="pill sm">${esc(f.profile.label)}</span>` : ""}</div><div class="hint">@${esc(f.profile.username)}${n ? ` · tiene ${n} ${plural(n, "cosa tuya", "cosas tuyas")}` : ""}</div><button class="link sm" data-act="label" data-id="${f.profile.id}">${f.profile.label ? "Cambiar etiqueta" : "Poner etiqueta"}</button></div><button class="btn alt sm" data-act="unfriend" data-id="${f.id}">Quitar</button></div>`; }).join("")}${noneMsg()}</div>` : `<div class="empty"><h2>Todavía no agregaste a nadie</h2><p>Buscala por usuario o mandale tu link de invitación.</p></div>`}
+  ${inc.length ? `<h2 class="h2">Quieren agregarte</h2><div class="list">${inc.map((f) => `<div class="row">${avatar(f.profile, false, true)}<div class="grow"><div class="t">${esc(f.profile.display_name)}</div><div class="hint">@${esc(f.profile.username)}</div></div><button class="btn sm" data-act="accept" data-id="${f.id}">Aceptar</button><button class="btn alt sm" data-act="reject" data-id="${f.id}">Rechazar</button></div>`).join("")}</div>` : ""}
   <div class="panel"><form data-form="find" novalidate><div class="field" style="margin-bottom:12px"><label for="p-q">Buscar por usuario o correo</label><input id="p-q" type="text" autocapitalize="none" autocomplete="off" placeholder="@usuario o correo completo"><span class="hint">Por correo solo aparece si lo escribís completo.</span></div><button class="btn" type="submit">Buscar</button></form><div id="found" style="margin-top:14px"></div></div>
   <div class="panel" style="margin-top:14px"><h2 style="font-size:20px">Tu link de invitación</h2><p class="hint" style="margin:6px 0 12px">Mandalo por WhatsApp. Quien lo abra se registra (o entra) y te puede agregar.</p><div class="row"><span class="grow t" style="font-size:14px;overflow-wrap:anywhere">${esc(link)}</span></div><div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap"><button class="btn soft sm" data-act="copy-link">${ic("copy")}Copiar</button><a class="btn soft sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent("Sumate a ¿Quién lo tiene? para anotar lo que nos prestamos: " + link)}">${ic("chat")}Mandar por WhatsApp</a></div></div>
-  ${sent.length ? `<h2 class="h2">Esperando respuesta</h2><div class="list">${sent.map((f) => `<div class="row">${avatar(f.profile.display_name)}<div class="grow"><div class="t">${esc(f.profile.display_name)}</div><div class="hint">@${esc(f.profile.username)}</div></div><button class="btn alt sm" data-act="unfriend" data-id="${f.id}">Cancelar</button></div>`).join("")}</div>` : ""}`;
+  ${sent.length ? `<h2 class="h2">Esperando respuesta</h2><div class="list">${sent.map((f) => `<div class="row">${avatar(f.profile, false, true)}<div class="grow"><div class="t">${esc(f.profile.display_name)}</div><div class="hint">@${esc(f.profile.username)}</div></div><button class="btn alt sm" data-act="unfriend" data-id="${f.id}">Cancelar</button></div>`).join("")}</div>` : ""}`;
 }
 const inviteLink = () => `${webBase()}#/u/${S.me.username}`;
 
@@ -390,7 +398,8 @@ async function fillInvite(username) {
 function viewSettings() {
   const t = savedTheme(), lk = savedLook();
   return `<div class="hero"><h1>Ajustes</h1></div>
-  <div class="panel"><div class="row" style="border:0;padding:0">${avatar(S.me.display_name, true)}<div class="grow"><div class="t">${esc(S.me.display_name)}</div><div class="hint">@${esc(S.me.username)} · ${esc(S.email)}</div></div></div>
+  <div class="panel"><div class="row" style="border:0;padding:0">${avatar(S.me, true, true)}<div class="grow"><div class="t">${esc(S.me.display_name)}</div><div class="hint">@${esc(S.me.username)} · ${esc(S.email)}</div></div></div>
+    <div class="photo-acts"><label class="btn soft sm">${ic("camera")}${S.me.avatar_path ? "Cambiar foto" : "Subir foto"}<input class="sr" type="file" accept="image/*" data-photo="avatar"></label>${S.me.avatar_path ? `<button type="button" class="btn alt sm" data-act="avatar-remove">Quitar foto</button>` : ""}</div>
     <form data-form="name" style="margin-top:18px" novalidate><div class="field"><label for="s-name">Nombre que ven los demás</label><input id="s-name" type="text" maxlength="40" value="${esc(S.me.display_name)}"></div><button class="btn soft sm" type="submit">Guardar nombre</button></form></div>
   <h2 class="h2">Apariencia</h2>
   <div class="panel look">
@@ -523,8 +532,14 @@ function sheetConfirm({ title, text, ok, danger, run }) {
 }
 
 /* ---------------------------------------------------------------- fotos */
-async function compress(file, max = 1280) {
+async function compress(file, max = 1280, square = false) {
   const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+  if (square) {
+    const side = Math.min(bmp.width, bmp.height), out = Math.min(max, side);
+    const c = document.createElement("canvas"); c.width = c.height = out;
+    c.getContext("2d").drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, out, out);
+    return new Promise((r) => c.toBlob(r, "image/jpeg", 0.85));
+  }
   const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
   const c = document.createElement("canvas");
   c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
@@ -559,6 +574,11 @@ const A = {
     inp.type = show ? "text" : "password";
     el.setAttribute("aria-pressed", String(show)); el.setAttribute("aria-label", show ? "Ocultar contraseña" : "Mostrar contraseña");
     el.innerHTML = ic(show ? "eyeoff" : "eye");
+  },
+  "avatar-remove": async () => {
+    const old = S.me.avatar_path; await db.updateProfile({ avatar_path: null }); S.me.avatar_path = null;
+    if (old) db.removePhoto(old).catch(() => {});
+    route(); toast("Foto quitada.");
   },
   "look-style": (el) => setLook({ style: el.dataset.v }),
   "look-accent": (el) => setLook({ accent: el.dataset.v }),
@@ -718,6 +738,8 @@ A["add-here"] = async (el) => { await sendRequest(el.dataset.id); route(); };
 
 /* ---------------------------------------------------------------- eventos globales */
 document.addEventListener("click", async (e) => {
+  const z = e.target.closest("img[data-zoom]");
+  if (z) { zoomPhoto(z.dataset.p, z.dataset.zoom); return; }
   const el = e.target.closest("[data-act]");
   if (!el || el.tagName === "INPUT") return;
   const fn = A[el.dataset.act]; if (!fn) return;
@@ -730,12 +752,26 @@ document.addEventListener("change", async (e) => {
   if (el.matches("input[data-act=findable]")) { try { await A.findable(el); } catch (err) { toast(errMsg(err)); el.checked = !el.checked; } return; }
   if (el.matches("input[type=file][data-batch]")) { const fs = [...el.files]; el.value = ""; return batchUpload(fs); }
   if (!el.matches("input[type=file][data-photo]") || !el.files[0]) return;
+  if (el.dataset.photo === "avatar") {
+    const file = el.files[0]; el.value = "";
+    try {
+      const old = S.me.avatar_path, path = await db.uploadPhoto(await compress(file, 512, true));
+      await db.updateProfile({ avatar_path: path }); S.me.avatar_path = path;
+      if (old) db.removePhoto(old).catch(() => {});
+      route(); toast("Foto actualizada.");
+    } catch (err) { console.error(err); toast("No pudimos guardar la foto. Probá con otra."); }
+    return;
+  }
   try {
     const blob = await compress(el.files[0]);
     const target = el.dataset.photo === "draft" ? S.draft : S.lend;
     target.photoBlob = blob; target.preview = URL.createObjectURL(blob);
     if (el.dataset.photo === "draft") { $("#main").innerHTML = viewForm(S.draft.id); hydratePhotos(); } else sheetLend();
   } catch (err) { console.error(err); toast("No pudimos usar esa foto. Probá con otra."); }
+});
+document.addEventListener("keydown", (e) => {
+  const z = e.target.closest && e.target.closest("img[data-zoom]");
+  if (z && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); zoomPhoto(z.dataset.p, z.dataset.zoom); }
 });
 document.addEventListener("submit", async (e) => {
   const f = e.target.closest("form[data-form]"); if (!f) return;

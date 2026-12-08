@@ -76,6 +76,7 @@ export function createDemo() {
     },
     async deleteItem(id) { items = items.filter((x) => x.id !== id); },
     async uploadPhoto(blob) { return URL.createObjectURL(blob); },
+    async removePhoto() {},
     async photoUrls(paths) { return Object.fromEntries(paths.map((p) => [p, urlOf(p)])); },
     async lend(l) {
       const it = items.find((x) => x.id === l.item_id);

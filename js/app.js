@@ -25,8 +25,12 @@ const ICONS = {
   search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4",
   chat: "M4 5h16v11H9l-5 4z",
   copy: "M9 9h11v11H9zM5 15V5h10",
+  eye: "M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
+  eyeoff: "M3 3l18 18M10.6 6.2A9.6 9.6 0 0 1 12 5.5c6.4 0 10 6.5 10 6.5a17 17 0 0 1-3.2 4M6.5 7.6A16.6 16.6 0 0 0 2 12s3.6 6.5 10 6.5c1.6 0 3-.4 4.3-1M9.9 10a3 3 0 0 0 4.1 4.1",
 };
 const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
+const pwField = (id, name, label, auto, hint = "") => `<div class="field"><label for="${id}">${label}</label><div class="pw"><input id="${id}" name="${name}" type="password" autocomplete="${auto}" autocapitalize="none" required><button type="button" class="eye" data-act="toggle-pw" aria-label="Mostrar contraseña" aria-pressed="false">${ic("eye")}</button></div>${hint}</div>`;
+const pwPair = (id, label, label2) => pwField(id, "password", label, "new-password", `<span class="hint">Mínimo 8 caracteres.</span>`) + pwField(id + "2", "password2", label2, "new-password", `<span class="hint" data-match aria-live="polite"></span>`);
 const MARK = `<svg viewBox="0 0 40 40" aria-hidden="true"><g transform="rotate(-10 20 20)"><rect x="4" y="7" width="32" height="26" rx="9" fill="var(--brand)"/><circle cx="12.5" cy="20" r="3" fill="var(--bg)"/><path d="M19.5 20.5l3.5 3.5 6.5-7" fill="none" stroke="var(--brand-ink)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`;
 
 const CATS = [["cocina", "Cocina"], ["herramientas", "Herramientas"], ["ropa", "Ropa"], ["libros", "Libros"], ["deportes", "Deportes y camping"], ["electronica", "Electrónica"], ["otros", "Otros"]];
@@ -413,13 +417,13 @@ function viewAuth() {
       <div class="field"><label for="a-name">Tu nombre</label><input id="a-name" name="name" type="text" maxlength="40" autocomplete="name" required></div>
       <div class="field"><label for="a-user">Usuario</label><input id="a-user" name="username" type="text" maxlength="20" autocapitalize="none" autocomplete="username" placeholder="emanuel" required><span class="hint" id="u-hint">Letras minúsculas, números y guión bajo. Te encuentran con este usuario.</span></div>
       <div class="field"><label for="a-mail">Correo</label><input id="a-mail" name="email" type="email" autocomplete="email" required></div>
-      <div class="field"><label for="a-pass">Contraseña</label><input id="a-pass" name="password" type="password" autocomplete="new-password" minlength="8" required><span class="hint">Mínimo 8 caracteres.</span></div>
+      ${pwPair("a-pass", "Contraseña", "Repetí la contraseña")}
       <button class="btn block" type="submit">Crear cuenta</button></form>`;
   else if (m === "forgot") form = `<h2>Recuperar contraseña</h2><p class="sub" style="margin-bottom:16px">Escribí tu correo y te mandamos un link para elegir una nueva.</p><form data-form="forgot" novalidate><div class="field"><label for="a-mail">Correo</label><input id="a-mail" name="email" type="email" autocomplete="email" required></div><button class="btn block" type="submit">Mandar link</button></form><p style="margin-top:14px"><button class="link" data-act="auth-mode" data-v="in">Volver a entrar</button></p>`;
-  else if (m === "recovery") form = `<h2>Elegí una contraseña nueva</h2><form data-form="recovery" novalidate><div class="field"><label for="a-pass">Contraseña nueva</label><input id="a-pass" name="password" type="password" autocomplete="new-password" minlength="8" required><span class="hint">Mínimo 8 caracteres.</span></div><button class="btn block" type="submit">Guardar contraseña</button></form>`;
+  else if (m === "recovery") form = `<h2>Elegí una contraseña nueva</h2><form data-form="recovery" novalidate>${pwPair("a-pass", "Contraseña nueva", "Repetí la contraseña nueva")}<button class="btn block" type="submit">Guardar contraseña</button></form>`;
   else form = `<h2>Entrá a tu cuenta</h2><form data-form="signin" novalidate>
       <div class="field"><label for="a-mail">Correo</label><input id="a-mail" name="email" type="email" autocomplete="email" required></div>
-      <div class="field"><label for="a-pass">Contraseña</label><input id="a-pass" name="password" type="password" autocomplete="current-password" required></div>
+      ${pwField("a-pass", "password", "Contraseña", "current-password")}
       <button class="btn block" type="submit">Entrar</button></form><p style="margin-top:14px"><button class="link" data-act="auth-mode" data-v="forgot">Olvidé mi contraseña</button></p>`;
   app.innerHTML = `<div class="auth">
     <section class="auth-art"><a class="brandmark" href="#/">${MARK}¿Quién lo tiene?</a><h1>¿Quién lo tiene?</h1><p>Anotá qué prestaste y a quién. Así te acordás vos, y se acuerdan ellos.</p><div class="collage" aria-hidden="true">${collage}</div></section>
@@ -473,7 +477,7 @@ function sheetLend() {
   const it = S.items.find((x) => x.id === L.item_id);
   openSheet(`<form data-form="lend" novalidate><h2>Prestar ${esc(it.name)}</h2><p class="sub">¿A quién se lo das?</p>
     <div class="pick">${friends.length ? finder("#lend-chips") : ""}<div class="chips" id="lend-chips">${ranked.map((f) => { const rest = !top.has(f.id) && L.who !== f.id; return `<button type="button" class="chip" data-act="lend-who" data-v="${f.id}" data-s="${sTxt(f)}"${rest ? " data-rest hidden" : ""} aria-pressed="${L.who === f.id}">${whoHtml(f)}</button>`; }).join("")}<button type="button" class="chip" data-act="lend-who" data-v="other" aria-pressed="${L.who === "other"}">Otra persona</button>${noneMsg(" Si no tiene la app, usá Otra persona.")}</div>${friends.length > FREQ_MAX ? `<p class="hint">Primero van tus personas de siempre. Buscá para ver al resto.</p>` : ""}</div>
-    ${L.who === "other" ? `${hasContacts() ? `<button type="button" class="btn soft contact-btn" data-act="pick-contact">${ic("users")}Elegir de mis contactos</button>` : ""}<div class="field"><label for="l-name">Nombre</label><input id="l-name" type="text" maxlength="60" value="${esc(L.name)}" data-bind="lend.name" placeholder="Ej.: Vecina del 3°A"></div><div class="field"><label for="l-phone">Celular (opcional)</label><input id="l-phone" type="tel" value="${esc(L.phone)}" data-bind="lend.phone" placeholder="Con código de país, ej. 5493434123456"><span class="hint">Sirve para mandarle el recordatorio por WhatsApp.</span></div>` : ""}
+    ${L.who === "other" ? `<button type="button" class="btn soft contact-btn" data-act="pick-contact">${ic("users")}Elegir de mis contactos</button><div class="field"><label for="l-name">Nombre</label><input id="l-name" type="text" maxlength="60" value="${esc(L.name)}" data-bind="lend.name" placeholder="Ej.: Vecina del 3°A"></div><div class="field"><label for="l-phone">Celular (opcional)</label><input id="l-phone" type="tel" value="${esc(L.phone)}" data-bind="lend.phone" placeholder="Con código de país, ej. 5493434123456"><span class="hint">Sirve para mandarle el recordatorio por WhatsApp.</span></div>` : ""}
     <div class="field"><label for="l-date">Fecha en que se lo diste</label><input id="l-date" type="date" max="${today()}" value="${L.lent_at}" data-bind="lend.lent_at"></div>
     <div class="field"><label for="l-due">Quedó en devolverlo antes del (opcional)</label><input id="l-due" type="date" min="${L.lent_at}" value="${L.due_at}" data-bind="lend.due_at"></div>
     <div class="field"><label for="l-place">Dónde quedó (opcional)</label><input id="l-place" type="text" maxlength="200" value="${esc(L.place_note)}" data-bind="lend.place_note" placeholder="Ej.: Lo dejé en la mesada"></div>
@@ -550,17 +554,24 @@ const A = {
   theme: (el) => { applyTheme(el.dataset.v); document.querySelectorAll("[data-act=theme]").forEach((b) => b.setAttribute("aria-pressed", String(b === el))); },
   label: (el) => sheetLabel(el.dataset.id),
   "label-pick": (el) => sheetLabel(S.labelFor.id, S.labelFor.label === el.dataset.v ? "" : el.dataset.v),
+  "toggle-pw": (el) => {
+    const inp = el.parentElement.querySelector("input"), show = inp.type === "password";
+    inp.type = show ? "text" : "password";
+    el.setAttribute("aria-pressed", String(show)); el.setAttribute("aria-label", show ? "Ocultar contraseña" : "Mostrar contraseña");
+    el.innerHTML = ic(show ? "eyeoff" : "eye");
+  },
   "look-style": (el) => setLook({ style: el.dataset.v }),
   "look-accent": (el) => setLook({ accent: el.dataset.v }),
   "look-font": (el) => setLook({ font: el.dataset.v }),
   "pick-contact": async () => {
+    if (!hasContacts()) return toast(window.Capacitor ? "Esta versión de la app todavía no puede abrir los contactos. Escribí el nombre a mano." : "Este navegador no permite abrir los contactos. Probá con Chrome en Android o escribilos a mano.");
     try {
       const [c] = await navigator.contacts.select(["name", "tel"], { multiple: false });
       if (!c) return;
       S.lend.name = (c.name && c.name[0]) || S.lend.name;
       S.lend.phone = c.tel && c.tel[0] ? normPhone(c.tel[0]) : S.lend.phone;
       sheetLend();
-    } catch (err) { if (err && err.name !== "AbortError") toast("No pudimos abrir tus contactos. Escribilos a mano."); }
+    } catch (err) { if (err && err.name !== "AbortError") toast(`No pudimos abrir tus contactos (${err.name || "error"}). Escribilos a mano.`); }
   },
   "auth-mode": (el) => { S.authMode = el.dataset.v; S.authNote = ""; viewAuth(); },
   lend: (el) => openLendFor(el.dataset.id, accepted().length ? null : "other"),
@@ -582,7 +593,7 @@ const A = {
   },
   findable: async (el) => { await db.updateProfile({ findable_by_email: el.checked }); S.me.findable_by_email = el.checked; toast(el.checked ? "Te pueden encontrar por correo." : "Ya no te encuentran por correo."); },
   logout: async () => { await db.signOut(); S.user = null; location.hash = "#/"; route(); },
-  "change-password": () => openSheet(`<form data-form="newpass" novalidate><h2>Cambiar contraseña</h2><p class="sub">Elegí una nueva. Mínimo 8 caracteres.</p><div class="field"><label for="n-pass">Contraseña nueva</label><input id="n-pass" name="password" type="password" autocomplete="new-password" minlength="8" required></div><div class="acts"><button type="button" class="btn alt" data-act="close">Cancelar</button><button class="btn" type="submit">Guardar</button></div></form>`),
+  "change-password": () => openSheet(`<form data-form="newpass" novalidate><h2>Cambiar contraseña</h2><p class="sub">Elegí una nueva. Mínimo 8 caracteres.</p>${pwPair("n-pass", "Contraseña nueva", "Repetí la contraseña nueva")}<div class="acts"><button type="button" class="btn alt" data-act="close">Cancelar</button><button class="btn" type="submit">Guardar</button></div></form>`),
   "change-email": () => openSheet(`<form data-form="newmail" novalidate><h2>Cambiar correo</h2><p class="sub">Te mandamos un mail para confirmar el cambio.</p><div class="field"><label for="n-mail">Correo nuevo</label><input id="n-mail" name="email" type="email" autocomplete="email" required></div><div class="acts"><button type="button" class="btn alt" data-act="close">Cancelar</button><button class="btn" type="submit">Cambiar</button></div></form>`),
   "delete-account": () => openSheet(`<form data-form="delacc" novalidate><h2>Borrar mi cuenta</h2><p class="sub">Se borran tus cosas, tus fotos y tus préstamos. No se puede deshacer. Para confirmar, escribí BORRAR.</p><div class="field"><label for="d-t" class="sr">Confirmación</label><input id="d-t" name="t" type="text" autocomplete="off" autocapitalize="characters"></div><div class="acts"><button type="button" class="btn alt" data-act="close">Cancelar</button><button class="btn danger" type="submit">Borrar cuenta</button></div></form>`),
 };
@@ -609,6 +620,7 @@ const F = {
     if (!name) return toast("Escribí tu nombre.");
     if (!/^[a-z0-9_]{3,20}$/.test(username)) return toast("El usuario tiene entre 3 y 20 letras minúsculas, números o guión bajo.");
     if (password.length < 8) return toast("La contraseña tiene que tener al menos 8 caracteres.");
+    if (password !== d.get("password2")) return toast("Las contraseñas no coinciden. Revisalas.");
     if (!(await db.usernameAvailable(username))) return toast("Ese usuario ya está en uso. Probá con otro.");
     const r = await db.signUp({ email, password, username, name });
     if (r && r.session) { if (db.demo) { await load(await db.session()); route(); } return; }
@@ -620,16 +632,18 @@ const F = {
     S.authMode = "in"; S.authNote = "Si ese correo tiene cuenta, te mandamos un link para elegir una contraseña nueva."; viewAuth();
   },
   async recovery(f) {
-    const pw = new FormData(f).get("password");
+    const fd = new FormData(f), pw = fd.get("password");
     if (pw.length < 8) return toast("La contraseña tiene que tener al menos 8 caracteres.");
+    if (pw !== fd.get("password2")) return toast("Las contraseñas no coinciden. Revisalas.");
     await db.updatePassword(pw);
     S.recovery = false; S.authMode = "in";
     const s = await db.session(); if (s) await load(s);
     location.hash = "#/"; route(); toast("Contraseña cambiada.");
   },
   async newpass(f) {
-    const pw = new FormData(f).get("password");
+    const fd = new FormData(f), pw = fd.get("password");
     if (pw.length < 8) return toast("La contraseña tiene que tener al menos 8 caracteres.");
+    if (pw !== fd.get("password2")) return toast("Las contraseñas no coinciden. Revisalas.");
     await db.updatePassword(pw); closeSheet(); toast("Contraseña cambiada.");
   },
   async newmail(f) { await db.updateEmail(new FormData(f).get("email").trim()); closeSheet(); toast("Revisá tu correo nuevo para confirmar el cambio."); },
@@ -730,6 +744,14 @@ document.addEventListener("submit", async (e) => {
   try { await F[f.dataset.form](f); } catch (err) { console.error(err); toast(errMsg(err)); } finally { if (btn) btn.disabled = false; }
 });
 document.addEventListener("input", (e) => {
+  if (e.target.name === "password" || e.target.name === "password2") {
+    const f = e.target.form, p2 = f && f.elements.password2, h = f && f.querySelector("[data-match]");
+    if (p2 && h) {
+      const a = f.elements.password.value, b = p2.value;
+      h.className = "hint" + (b ? (a === b ? " ok" : " bad") : "");
+      h.textContent = b ? (a === b ? "Las contraseñas coinciden." : "Todavía no coinciden.") : "";
+    }
+  }
   if (e.target.matches("input[data-find]")) {
     const box = $(e.target.dataset.find), q = fold(e.target.value.trim()); let n = 0;
     box.querySelectorAll("[data-s]").forEach((el) => { const hit = q ? el.dataset.s.includes(q) : !el.hasAttribute("data-rest"); el.hidden = !hit; if (hit) n++; });

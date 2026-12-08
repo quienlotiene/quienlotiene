@@ -369,3 +369,9 @@ dialog .acts .btn { flex: 1; }
 .chip small { margin-left: 6px; font-size: 13px; font-weight: 600; opacity: .7; }
 .pill.sm { min-height: 24px; padding: 0 9px; font-size: 13px; margin-left: 6px; vertical-align: middle; }
 .link.sm { font-size: 14px; padding: 2px 0; }
+
+/* Campo de contraseña con ojo para mostrar u ocultar */
+.pw { position: relative; }
+.pw input { padding-right: 52px; }
+.eye { position: absolute; top: 50%; right: 4px; transform: translateY(-50%); width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 10px; background: none; color: var(--muted); }
+.eye:hover, .eye[aria-pressed="true"] { color: var(--brand); }

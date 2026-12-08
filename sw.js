@@ -1,6 +1,6 @@
 // Service worker mínimo: guarda la "cáscara" de la app para que abra rápido y sin conexión.
 // Los datos y las fotos siempre vienen de Supabase (no se guardan acá).
-const CACHE = "ltv-v1";
+const CACHE = "ltv-v2";
 const SHELL = ["./", "index.html", "css/styles.css", "js/app.js", "js/data.js", "js/demo.js", "js/art.js", "js/config.js", "js/vendor/supabase.js",
   "fonts/bricolage-grotesque-latin-wght-normal.woff2", "fonts/figtree-latin-wght-normal.woff2", "icons/icon.svg", "manifest.webmanifest"];
 
